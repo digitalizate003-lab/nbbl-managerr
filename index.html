@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Gestiona jugadores, torneos y clasificación NBBL de Beyblade.">
+  <title>NBBL Tournament Manager</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">BEYBLADE · TORNEOS</p>
+      <h1>🏆 NBBL <span>Manager</span></h1>
+      <p class="subtitle">Tu clasificación, siempre al día.</p>
+    </div>
+    <button id="installBtn" class="button button-outline hidden" type="button">Instalar app</button>
+  </header>
+
+  <main class="container">
+    <section class="summary">
+      <article class="summary-card"><span>Jugadores</span><strong id="playerCount">0</strong></article>
+      <article class="summary-card"><span>Torneos</span><strong id="tournamentCount">0</strong></article>
+      <article class="summary-card"><span>Líder actual</span><strong id="leaderName">—</strong></article>
+    </section>
+
+    <section class="panel actions-panel">
+      <div>
+        <h2>Gestionar clasificación</h2>
+        <p>Añade torneos, jugadores y puntos. La clasificación se ordena automáticamente por TOTAL.</p>
+      </div>
+      <div class="action-buttons">
+        <button id="addTournamentBtn" class="button button-primary" type="button">＋ Nuevo torneo</button>
+        <button id="addPlayerBtn" class="button button-secondary" type="button">＋ Nuevo jugador</button>
+        <button id="exportBtn" class="button button-outline" type="button">⇩ Exportar CSV</button>
+      </div>
+    </section>
+
+    <section class="panel table-panel">
+      <div class="table-heading">
+        <div>
+          <h2>Clasificación general</h2>
+          <p>Modifica los puntos directamente en las casillas.</p>
+        </div>
+        <label class="search-label">
+          <span>Buscar jugador</span>
+          <input id="searchInput" type="search" placeholder="Nombre..." autocomplete="off">
+        </label>
+      </div>
+      <div class="table-wrap">
+        <table id="rankingTable">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <p class="hint">TOTAL = suma de los puntos de los torneos. “Puntuaje” se puede editar de forma independiente.</p>
+    </section>
+
+    <p id="saveStatus" class="save-status" role="status">Cambios guardados en este dispositivo.</p>
+    <footer>Hecho para NBBL · Los datos se guardan localmente en este navegador.</footer>
+  </main>
+
+  <dialog id="tournamentDialog" class="dialog">
+    <form id="tournamentForm" method="dialog">
+      <h2>Nuevo torneo</h2>
+      <p>Escribe el nombre de la nueva columna.</p>
+      <label>Nombre del torneo
+        <input id="tournamentName" maxlength="24" placeholder="Ej. J10 o Copa Especial" required>
+      </label>
+      <div class="dialog-actions">
+        <button class="button button-outline" value="cancel" type="button" data-close="tournamentDialog">Cancelar</button>
+        <button class="button button-primary" type="submit">Crear torneo</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="playerDialog" class="dialog">
+    <form id="playerForm" method="dialog">
+      <h2>Nuevo jugador</h2>
+      <p>Añade un jugador a la clasificación.</p>
+      <label>Nombre del jugador
+        <input id="playerName" maxlength="32" placeholder="Ej. BEYMASTER" required>
+      </label>
+      <div class="dialog-actions">
+        <button class="button button-outline" value="cancel" type="button" data-close="playerDialog">Cancelar</button>
+        <button class="button button-primary" type="submit">Añadir jugador</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
