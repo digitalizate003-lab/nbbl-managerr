@@ -241,23 +241,199 @@ document.getElementById("playerForm").addEventListener("submit", event => {
 
 searchInput.addEventListener("input", renderTable);
 
-document.getElementById("exportBtn").addEventListener("click", () => {
-  const headers = ["JUGADORES", "TOTAL", "Puntuaje", ...state.tournaments];
-  const rows = sortedPlayers().map(player => [
-    player.name, totalFor(player), player.puntuaje,
-    ...state.tournaments.map(tournament => player.points[tournament] ?? 0)
-  ]);
-  const csv = [headers, ...rows].map(row => row.map(value => {
-    const text = String(value ?? "");
-    return `"${text.replaceAll('"', '""')}"`;
-  }).join(";")).join("\r\n");
-  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "clasificacion-nbbl.csv";
-  link.click();
-  URL.revokeObjectURL(url);
+
+document.getElementById("exportBtn").addEventListener("click", async () => {
+  if (typeof ExcelJS === "undefined") {
+    alert("No se ha podido cargar el exportador de Excel. Comprueba tu conexión a Internet.");
+    return;
+  }
+
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = "NBBL Tournament Manager";
+  workbook.created = new Date();
+
+  const sheet = workbook.addWorksheet("Clasificación", {
+    views: [{ state: "frozen", ySplit: 4 }]
+  });
+
+  const headers = [
+    "PUESTO",
+    "JUGADOR",
+    "TOTAL",
+    "PUNTUAJE",
+    ...state.tournaments
+  ];
+
+  const lastColumn = headers.length;
+  const players = sortedPlayers();
+
+  // Título
+  sheet.mergeCells(1, 1, 1, lastColumn);
+  const title = sheet.getCell(1, 1);
+  title.value = "NBBL | CLASIFICACIÓN OFICIAL";
+  title.font = {
+    name: "Arial",
+    size: 20,
+    bold: true,
+    color: { argb: "FFFFFFFF" }
+  };
+  title.fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "FF151B2B" }
+  };
+  title.alignment = { vertical: "middle", horizontal: "center" };
+  sheet.getRow(1).height = 42;
+
+  // Fecha de exportación
+  sheet.mergeCells(2, 1, 2, lastColumn);
+  const subtitle = sheet.getCell(2, 1);
+  subtitle.value =
+    "Clasificación de jugadores · Actualizada el " +
+    new Date().toLocaleDateString("es-ES");
+  subtitle.font = {
+    name: "Arial",
+    size: 10,
+    italic: true,
+    color: { argb: "FF555555" }
+  };
+  subtitle.alignment = { horizontal: "center", vertical: "middle" };
+  sheet.getRow(2).height = 25;
+
+  // Espacio entre título y tabla
+  sheet.getRow(3).height = 10;
+
+  // Encabezados
+  const headerRow = sheet.getRow(4);
+  headerRow.values = headers;
+  headerRow.height = 30;
+
+  headerRow.eachCell(cell => {
+    cell.font = {
+      name: "Arial",
+      bold: true,
+      color: { argb: "FFFFFFFF" },
+      size: 10
+    };
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF26334D" }
+    };
+    cell.alignment = {
+      horizontal: "center",
+      vertical: "middle",
+      wrapText: true
+    };
+    cell.border = {
+      top: { style: "thin", color: { argb: "FF26334D" } },
+      bottom: { style: "medium", color: { argb: "FFD4A63A" } }
+    };
+  });
+
+  // Jugadores ordenados por clasificación
+  players.forEach((player, index) => {
+    const row = sheet.addRow([
+      index + 1,
+      player.name,
+      totalFor(player),
+      player.puntuaje,
+      ...state.tournaments.map(t => player.points[t] ?? 0)
+    ]);
+
+    row.height = 24;
+
+    let background = index % 2 === 0 ? "FFF3F5F9" : "FFFFFFFF";
+
+    if (index === 0) background = "FFFFE8A3";
+    if (index === 1) background = "FFE1E7EF";
+    if (index === 2) background = "FFF2D6C2";
+
+    row.eachCell((cell, columnNumber) => {
+      cell.font = {
+        name: "Arial",
+        size: 10,
+        bold: index < 3,
+        color: { argb: "FF202938" }
+      };
+
+      cell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: background }
+      };
+
+      cell.alignment = {
+        vertical: "middle",
+        horizontal: columnNumber === 2 ? "left" : "center"
+      };
+
+      cell.border = {
+        bottom: { style: "thin", color: { argb: "FFDCE1E8" } }
+      };
+    });
+
+    // Destacar el total
+    row.getCell(3).font = {
+      name: "Arial",
+      size: 11,
+      bold: true,
+      color: { argb: "FF176B43" }
+    };
+  });
+
+  // Anchura de columnas
+  sheet.columns = [
+    { width: 10 },
+    { width: 22 },
+    { width: 12 },
+    { width: 14 },
+    ...state.tournaments.map(() => ({ width: 14 }))
+  ];
+
+  // Filtros para localizar jugadores
+  sheet.autoFilter = {
+    from: { row: 4, column: 1 },
+    to: { row: 4 + players.length, column: lastColumn }
+  };
+
+  // Preparar impresión horizontal
+  sheet.pageSetup.orientation = "landscape";
+  sheet.pageSetup.fitToPage = true;
+  sheet.pageSetup.fitToWidth = 1;
+  sheet.pageSetup.fitToHeight = 0;
+  sheet.pageSetup.paperSize = 9;
+  sheet.pageSetup.margins = {
+    left: 0.25,
+    right: 0.25,
+    top: 0.5,
+    bottom: 0.5,
+    header: 0.2,
+    footer: 0.2
+  };
+
+  sheet.headerFooter.oddFooter =
+    "&CNBBL · Clasificación oficial · Página &P de &N";
+
+  try {
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "Clasificacion_NBBL.xlsx";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    console.error("Error al exportar Excel:", error);
+    alert("No se ha podido crear el Excel. Inténtalo de nuevo.");
+  }
 });
 
 window.addEventListener("beforeinstallprompt", event => {
